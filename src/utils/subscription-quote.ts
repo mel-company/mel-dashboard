@@ -49,7 +49,8 @@ export function quoteExplanation(
     quote.breakdown;
 
   const parts: string[] = [];
-  if (freeMonths > 0) parts.push(`${monthsLabel(freeMonths)} مجاناً`);
+  // A free start is the trial, in days (2026-12-13).
+  if (freeMonths > 0) parts.push("15 يوم مجاناً");
   if (discountMonths > 0) {
     parts.push(
       `${monthsLabel(discountMonths)} بخصم ${quote.promo.discountPercent}% ` +
