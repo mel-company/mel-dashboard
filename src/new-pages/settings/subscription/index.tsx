@@ -80,6 +80,45 @@ const SubscriptionInfoSection = () => {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  // The pricing page on mel.iq signs a merchant in here with ?plan=<id>
+  // (and the period they had picked): open checkout for that plan straight
+  // away. Their own plan just lands on this card. Read once, then cleared.
+  const planDeepLinkHandled = useRef(false);
+  useEffect(() => {
+    if (planDeepLinkHandled.current) return;
+    const planId = searchParams.get("plan");
+    if (!planId) return;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const listed: any[] = Array.isArray(plansData)
+      ? plansData
+      : (plansData?.data ?? []);
+    if (isLoading || listed.length === 0) return;
+    planDeepLinkHandled.current = true;
+    const picked = listed.find((p) => p.id === planId);
+    const currentId = subscription?.plan?.id;
+    if (picked && picked.id !== currentId) {
+      const asked = searchParams.get("period");
+      const billingPeriod =
+        asked === "QUARTERLY" || asked === "YEARLY" ? asked : "MONTHLY";
+      setCheckout({
+        type: "CHANGE_PLAN",
+        plan: {
+          id: picked.id,
+          name: picked.name,
+          billingPeriod,
+          discounts: {
+            QUARTERLY: periodDiscount(picked, "QUARTERLY"),
+            YEARLY: periodDiscount(picked, "YEARLY"),
+          },
+        },
+      });
+    }
+    const next = new URLSearchParams(searchParams);
+    next.delete("plan");
+    next.delete("period");
+    setSearchParams(next, { replace: true });
+  }, [searchParams, setSearchParams, plansData, isLoading, subscription]);
+
   if (isLoading) {
     return (
       <SettingsCard title="معلومات الاشتراك">
