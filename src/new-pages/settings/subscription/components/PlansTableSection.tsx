@@ -28,6 +28,8 @@ type PlansTableSectionProps = {
   onChoose: (plan: ChosenPlan) => void;
   /** Prefer highlighting this plan: the next plan up, from entitlements. */
   highlightPlanId?: string | null;
+  /** A downgrade already scheduled for the end of the term. */
+  pendingPlanId?: string | null;
 };
 
 const PER_PERIOD: Record<BillingPeriod, string> = {
@@ -62,6 +64,7 @@ const PlansTableSection = ({
   currentPlanId,
   onChoose,
   highlightPlanId,
+  pendingPlanId,
 }: PlansTableSectionProps) => {
   const { data, isLoading } = useFetchPlans({ limit: 50 });
   const { data: entitlements } = useFetchEntitlements();
@@ -101,6 +104,10 @@ const PlansTableSection = ({
     );
     return list;
   }, [listed, upgradePlan, alreadyListed]);
+
+  const currentPrice = Number(
+    plans.find((p) => p.id === currentPlanId)?.monthly_price ?? 0,
+  );
 
   const resolvedHighlightId =
     upgradePlanId ||
@@ -222,9 +229,12 @@ const PlansTableSection = ({
               </ul>
 
               <Button
+                disabled={plan.id === pendingPlanId}
                 className={cn(
                   "mt-5 h-11 w-full gap-2",
-                  current
+                  current ||
+                    (currentPrice > 0 &&
+                      Number(plan.monthly_price ?? 0) < currentPrice)
                     ? "rounded-full bg-slate-100 text-slate-900 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
                     : primaryButtonClass,
                 )}
@@ -243,9 +253,12 @@ const PlansTableSection = ({
                 {recommended ? <Sparkles className="size-4" /> : null}
                 {current
                   ? "تجديد هذه الباقة"
-                  : recommended
-                    ? `الترقية إلى ${plan.name}`
-                    : `التبديل إلى ${plan.name}`}
+                  : plan.id === pendingPlanId
+                    ? "مجدولة لنهاية اشتراكك"
+                    : currentPrice > 0 &&
+                        Number(plan.monthly_price ?? 0) < currentPrice
+                      ? `الانتقال إلى ${plan.name}`
+                      : `الترقية إلى ${plan.name}`}
               </Button>
             </div>
           );
