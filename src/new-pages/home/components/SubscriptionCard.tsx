@@ -68,11 +68,13 @@ const SubscriptionCard = ({
             {formatExpiry(expiresAt)}
           </p>
         </div>
+        {/* Plans made in the owner dashboard can have no code (the plan
+            above Grow has none): those show their name instead of «—». */}
         <div
           className="rounded-[14px] bg-white/20 px-3.5 py-2 text-sm font-bold uppercase backdrop-blur-sm tabular-nums"
-          lang="en"
+          lang={planCode ? "en" : undefined}
         >
-          {planCode ?? "—"}
+          {planCode || planTitle || "—"}
         </div>
       </div>
 

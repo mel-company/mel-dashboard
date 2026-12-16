@@ -24,7 +24,7 @@ export type ChosenPlan = {
 type PlansTableSectionProps = {
   currentPlanId: string | null;
   onChoose: (plan: ChosenPlan) => void;
-  /** Prefer highlighting this plan (e.g. نمو from entitlements). */
+  /** Prefer highlighting this plan: the next plan up, from entitlements. */
   highlightPlanId?: string | null;
 };
 
@@ -93,7 +93,7 @@ const PlansTableSection = ({
     if (upgradePlan && !alreadyListed) {
       list.push(upgradePlan);
     }
-    // البداية → النمو (cheaper first)
+    // Cheapest first: البداية → النمو → the plans above it
     list.sort(
       (a, b) => Number(a.monthly_price ?? 0) - Number(b.monthly_price ?? 0),
     );
@@ -134,7 +134,11 @@ const PlansTableSection = ({
       <div
         className={cn(
           "grid grid-cols-1 gap-3",
-          plans.length > 1 ? "sm:grid-cols-2" : "sm:grid-cols-1",
+          plans.length === 1
+            ? "sm:grid-cols-1"
+            : plans.length === 2
+              ? "sm:grid-cols-2"
+              : "sm:grid-cols-2 lg:grid-cols-3",
         )}
       >
         {plans.map((plan) => {
