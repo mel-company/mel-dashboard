@@ -125,7 +125,7 @@ const SubscriptionInfoSection = () => {
         onOpenChange={setPlansOpen}
         title="الباقات"
         description="اختر باقة للتجديد أو التبديل."
-        className="sm:max-w-4xl"
+        className="sm:max-w-5xl"
       >
         <PlansTableSection
           currentPlanId={currentPlan?.id ?? null}

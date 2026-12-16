@@ -1,3 +1,5 @@
+import { HugeiconsIcon } from "@hugeicons/react";
+import { planIcon } from "@/utils/plan-icons";
 import { useMemo, useState } from "react";
 import { Check, Loader2, Sparkles } from "lucide-react";
 import {
@@ -24,7 +26,7 @@ export type ChosenPlan = {
 type PlansTableSectionProps = {
   currentPlanId: string | null;
   onChoose: (plan: ChosenPlan) => void;
-  /** Prefer highlighting this plan (e.g. نمو from entitlements). */
+  /** Prefer highlighting this plan: the next plan up, from entitlements. */
   highlightPlanId?: string | null;
 };
 
@@ -93,7 +95,7 @@ const PlansTableSection = ({
     if (upgradePlan && !alreadyListed) {
       list.push(upgradePlan);
     }
-    // البداية → النمو (cheaper first)
+    // Cheapest first: البداية → النمو → the plans above it
     list.sort(
       (a, b) => Number(a.monthly_price ?? 0) - Number(b.monthly_price ?? 0),
     );
@@ -134,10 +136,14 @@ const PlansTableSection = ({
       <div
         className={cn(
           "grid grid-cols-1 gap-3",
-          plans.length > 1 ? "sm:grid-cols-2" : "sm:grid-cols-1",
+          plans.length === 1
+            ? "sm:grid-cols-1"
+            : plans.length === 2
+              ? "sm:grid-cols-2"
+              : "sm:grid-cols-2 lg:grid-cols-3",
         )}
       >
-        {plans.map((plan) => {
+        {plans.map((plan, index) => {
           const current = plan.id === currentPlanId;
           const recommended =
             !current &&
@@ -160,9 +166,17 @@ const PlansTableSection = ({
               )}
             >
               <div className="flex items-center justify-between gap-2">
-                <p className="text-lg font-bold text-slate-900 dark:text-slate-50">
-                  {plan.name}
-                </p>
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    aria-hidden
+                    className="grid size-9 shrink-0 place-items-center rounded-xl bg-slate-100 text-slate-700 dark:bg-slate-800 dark:text-slate-200"
+                  >
+                    <HugeiconsIcon icon={planIcon(plan.icon, index)} size={18} strokeWidth={1.75} />
+                  </span>
+                  <p className="truncate text-lg font-bold text-slate-900 dark:text-slate-50">
+                    {plan.name}
+                  </p>
+                </div>
                 {current ? (
                   <span className="rounded-full bg-slate-900 px-2.5 py-0.5 text-xs font-medium text-white dark:bg-slate-100 dark:text-slate-900">
                     باقتك الحالية
