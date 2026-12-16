@@ -172,9 +172,9 @@ export function introText(plan: any): string | null {
   if (!intro?.enabled) return null;
   const parts: string[] = [];
   if (intro.freeMonths > 0) {
-    // The free start is a trial in days (2026-12-13), 15 unless the plans
-    // API says otherwise.
-    const days = Number(intro.trialDays) > 0 ? Math.round(Number(intro.trialDays)) : 15;
+    // The free start is a trial in days (2026-12-13), 14 unless the plans
+    // API says otherwise (14 since 2026-12-16).
+    const days = Number(intro.trialDays) > 0 ? Math.round(Number(intro.trialDays)) : 14;
     parts.push(`${days} يوم مجاناً`);
   }
   if (intro.discountMonths > 0 && intro.discountPercent > 0) {
