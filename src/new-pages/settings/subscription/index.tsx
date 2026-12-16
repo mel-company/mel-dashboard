@@ -12,8 +12,10 @@ import {
 import SettingsCard from "@/new-pages/settings/components/SettingsCard";
 import {
   subscriptionKeys,
+  useCancelScheduledDowngrade,
   useCancelSubscription,
   useFetchStoreSubscription,
+  useScheduleDowngrade,
 } from "@/api/wrappers/subscription.wrapper";
 import { planKeys, useFetchPlans } from "@/api/wrappers/plan.wrappers";
 import type { BillingPeriod } from "@/api/endpoints/platform-payment.endpoint";
@@ -67,6 +69,28 @@ const SubscriptionInfoSection = () => {
   const [plansOpen, setPlansOpen] = useState(false);
   const [paymentsOpen, setPaymentsOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const schedule = useScheduleDowngrade();
+  const cancelPending = useCancelScheduledDowngrade();
+  /** A cheaper plan picked while the term runs: confirmed, then scheduled. */
+  const [downgradeTo, setDowngradeTo] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
+
+  // A cheaper plan while the paid term runs is not bought now: it replaces
+  // the current one at the end date, with nothing to pay (Ali, 2026-12-16).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const isScheduledDowngrade = (rows: any[], planId: string) => {
+    if (!subscription?.inForce) return false;
+    const currentId = subscription?.plan?.id;
+    const from = Number(
+      rows.find((p) => p.id === currentId)?.monthly_price ??
+        subscription?.plan?.monthly_price ??
+        0,
+    );
+    const to = Number(rows.find((p) => p.id === planId)?.monthly_price ?? 0);
+    return planId !== currentId && from > 0 && to < from;
+  };
 
   // «ترقية الخطة» → /settings/store?plans=1 opens الباقات with نمو (once).
   const plansDeepLinkHandled = useRef(false);
@@ -96,7 +120,9 @@ const SubscriptionInfoSection = () => {
     planDeepLinkHandled.current = true;
     const picked = listed.find((p) => p.id === planId);
     const currentId = subscription?.plan?.id;
-    if (picked && picked.id !== currentId) {
+    if (picked && picked.id !== currentId && isScheduledDowngrade(listed, picked.id)) {
+      setDowngradeTo({ id: picked.id, name: picked.name });
+    } else if (picked && picked.id !== currentId) {
       const asked = searchParams.get("period");
       const billingPeriod =
         asked === "QUARTERLY" || asked === "YEARLY" ? asked : "MONTHLY";
@@ -169,8 +195,13 @@ const SubscriptionInfoSection = () => {
         <PlansTableSection
           currentPlanId={currentPlan?.id ?? null}
           highlightPlanId={upgradeTo?.planId ?? null}
+          pendingPlanId={subscription?.pendingPlan?.id ?? null}
           onChoose={(chosen) => {
             setPlansOpen(false);
+            if (isScheduledDowngrade(plans, chosen.id)) {
+              setDowngradeTo({ id: chosen.id, name: chosen.name });
+              return;
+            }
             setCheckout({
               type: chosen.id === currentPlan?.id ? "RENEWAL" : "CHANGE_PLAN",
               plan: chosen,
@@ -223,6 +254,47 @@ const SubscriptionInfoSection = () => {
             تراجع
           </Button>
         </div>
+      </SubscriptionDialog>
+
+      <SubscriptionDialog
+        open={!!downgradeTo}
+        onOpenChange={(open) => !open && setDowngradeTo(null)}
+        title={downgradeTo ? `الانتقال إلى ${downgradeTo.name}` : ""}
+        description={
+          downgradeTo && subscription?.end_at
+            ? `تبقى على باقتك الحالية حتى ${formatDay(subscription.end_at)}، ثم تنتقل إلى ${downgradeTo.name} تلقائياً بدون أي دفع الآن، وتجدّد بعدها بسعرها.`
+            : ""
+        }
+      >
+        <div className="flex justify-start gap-2">
+          <Button
+            variant="brand"
+            className="h-11 px-6"
+            disabled={schedule.isPending}
+            onClick={() =>
+              downgradeTo &&
+              schedule.mutate(downgradeTo.id, {
+                onSuccess: () => setDowngradeTo(null),
+              })
+            }
+          >
+            {schedule.isPending ? "جاري الحفظ..." : "تأكيد الانتقال"}
+          </Button>
+          <Button
+            variant="brand-soft"
+            className="h-11 px-6"
+            onClick={() => setDowngradeTo(null)}
+          >
+            تراجع
+          </Button>
+        </div>
+        {schedule.isError ? (
+          <p className="mt-3 text-sm text-red-600">
+            {/* eslint-disable-next-line @typescript-eslint/no-explicit-any */}
+            {(schedule.error as any)?.response?.data?.message ||
+              "تعذّر جدولة الانتقال. حاول مرة أخرى."}
+          </p>
+        ) : null}
       </SubscriptionDialog>
 
       {/* Keyed so each checkout starts on the period picked for it. */}
@@ -345,6 +417,22 @@ const SubscriptionInfoSection = () => {
               {formatDay(subscription.end_at)}
             </span>
           </div>
+          {subscription.pendingPlan ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-slate-100 px-3 py-2 text-[13px] dark:bg-slate-800">
+              <span className="text-slate-700 dark:text-slate-300">
+                تنتقل إلى {subscription.pendingPlan.name} في{" "}
+                {formatDay(subscription.pendingPlan.switchesAt)}
+              </span>
+              <button
+                type="button"
+                className="font-medium text-slate-900 underline disabled:opacity-60 dark:text-slate-100"
+                disabled={cancelPending.isPending}
+                onClick={() => cancelPending.mutate()}
+              >
+                إلغاء الانتقال
+              </button>
+            </div>
+          ) : null}
 
           <div className="mt-auto grid grid-cols-1 gap-3 pt-6 sm:grid-cols-2">
             <Button

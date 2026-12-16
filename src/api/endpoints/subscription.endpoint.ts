@@ -80,6 +80,26 @@ export const subscriptionAPI = {
   },
 
   /**
+   * Move to a cheaper plan when the paid term ends. Nothing is charged now;
+   * the store keeps its plan until then.
+   */
+  scheduleDowngrade: async (planId: string): Promise<any> => {
+    const { data } = await axiosInstance.post<any>(
+      `/subscription/store/scheduled-change`,
+      { planId },
+    );
+    return data;
+  },
+
+  /** Drop a scheduled downgrade: the store stays on its plan. */
+  cancelScheduledDowngrade: async (): Promise<any> => {
+    const { data } = await axiosInstance.delete<any>(
+      `/subscription/store/scheduled-change`,
+    );
+    return data;
+  },
+
+  /**
    * Renew a subscription (extend end date)
    */
   renew: async (id: string, durationMonths?: number): Promise<any> => {

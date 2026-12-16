@@ -110,6 +110,28 @@ export const useCancelSubscription = () => {
   });
 };
 
+/** Schedule a move to a cheaper plan for the end of the paid term. */
+export const useScheduleDowngrade = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, string>({
+    mutationFn: (planId) => subscriptionAPI.scheduleDowngrade(planId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: subscriptionKeys.all });
+    },
+  });
+};
+
+/** Cancel a scheduled downgrade. */
+export const useCancelScheduledDowngrade = () => {
+  const queryClient = useQueryClient();
+  return useMutation<any, Error, void>({
+    mutationFn: () => subscriptionAPI.cancelScheduledDowngrade(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: subscriptionKeys.all });
+    },
+  });
+};
+
 /**
  * Renew a subscription mutation
  */
